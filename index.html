@@ -27,8 +27,10 @@
 
 			table {
 				width: 100%;
+				table-layout: fixed;
 				text-align: center;
 				border-collapse: collapse;
+				margin: 12px 0;
 			}
 
 			td {
@@ -39,7 +41,15 @@
 
 			td img {
 				width: 100%;
-				max-width: 400px;
+				border-radius: 4px;
+			}
+
+			td.swatch {
+				vertical-align: middle;
+			}
+
+			td.swatch img {
+				width: 60%;
 			}
 
 			figcaption {
@@ -90,7 +100,7 @@
 
 		<h2>Part 2: Simulation via numerical integration</h2>
 		<p><b>Forces.</b> Each step I reset every point's force to the total external force \(m\sum \mathbf{a}_{ext}\) (here just gravity). Then for every spring whose type is enabled I apply Hooke's law,
-		\[ \mathbf{F} = k_s\left(\lVert \mathbf{p}_b - \mathbf{p}_a \rVert - l_{rest}\right)\frac{\mathbf{p}_b - \mathbf{p}_a}{\lVert \mathbf{p}_b - \mathbf{p}_a \rVert}, \]
+		\[ \mathbf{F} = k_s\left(\|\mathbf{p}_b - \mathbf{p}_a\| - l_{rest}\right)\frac{\mathbf{p}_b - \mathbf{p}_a}{\|\mathbf{p}_b - \mathbf{p}_a\|}, \]
 		adding \(\mathbf{F}\) to \(a\) and subtracting it from \(b\). Bending springs use \(0.2\,k_s\) so the cloth resists folding more weakly than it resists stretching.</p>
 		<p><b>Integration.</b> Unpinned points are advanced with Verlet integration plus damping \(d\) (the UI value divided by 100):
 		\[ \mathbf{x}_{t+\Delta t} = \mathbf{x}_t + (1-d)(\mathbf{x}_t - \mathbf{x}_{t-\Delta t}) + \frac{\mathbf{F}}{m}\Delta t^2. \]
@@ -133,7 +143,7 @@
 		<p>All three screenshots are taken at the same moment, shortly after release. With <b>no damping</b>, energy is never lost: the cloth swings past the vertical, ripples, crumples up and keeps oscillating for a long time. With <b>high damping</b>, every step removes a lot of velocity. The cloth falls slowly and smoothly, almost like it is moving through syrup, and at this moment it still hasn't finished swinging down. The default sits in between: it swings naturally, overshoots slightly and settles within a few seconds.</p>
 
 		<h2>Part 3: Handling collisions with other objects</h2>
-		<p><b>Spheres.</b> If a point mass ends a step inside the sphere (\(\lVert \mathbf{p} - \mathbf{c}\rVert \le r\)), I find the tangent point: the point on the surface along the ray from the center through the point mass. The correction is the vector from <code>last_position</code> to that tangent point. The new position is <code>last_position</code> plus the correction scaled by \(1 - \mu\), where \(\mu\) is the friction coefficient. Higher friction therefore removes more of the point's motion across the surface.</p>
+		<p><b>Spheres.</b> If a point mass ends a step inside the sphere (\(\|\mathbf{p} - \mathbf{c}\| \le r\)), I find the tangent point: the point on the surface along the ray from the center through the point mass. The correction is the vector from <code>last_position</code> to that tangent point. The new position is <code>last_position</code> plus the correction scaled by \(1 - \mu\), where \(\mu\) is the friction coefficient. Higher friction therefore removes more of the point's motion across the surface.</p>
 		<p><b>Planes.</b> I compute the signed distance of both <code>position</code> and <code>last_position</code> to the plane. If they are on different sides, the point crossed the plane this step. I intersect the segment between them with the plane to get the tangent point, then nudge it back by <code>SURFACE_OFFSET</code> toward the side the point came from. As with spheres, the new position is <code>last_position</code> plus the friction-scaled correction. One subtlety I hit: a point that starts exactly on the plane (the bottom row of the vertical cloth) must count as being "above" it. Otherwise its first crossing is missed and it falls through.</p>
 
 		<table>
@@ -145,13 +155,15 @@
 		</table>
 		<p>With <b>ks = 500</b> the cloth is very soft. It clings tightly to the sphere, hangs almost straight down, and forms many narrow, closely spaced folds around the bottom. At the <b>default</b> it drapes more loosely, with medium-sized folds and the hem flaring out a little. With <b>ks = 50000</b> the cloth is stiff. It resists bending around the sphere, so it flares out into a wide bell or tent shape with only a few large, smooth folds.</p>
 
-		<figure>
-			<img src="assets/p3_plane.jpg" style="width:50%"/>
-			<figcaption><code>plane.json</code>: the cloth (light square) at rest flat on the plane, Blinn-Phong shading.</figcaption>
-		</figure>
+		<table>
+			<tr>
+				<td><img src="assets/p3_plane.jpg"/><figcaption><code>plane.json</code> at rest, Blinn-Phong: the cloth (lighter square) lies flat on the plane.</figcaption></td>
+				<td><img src="assets/p3_plane_tex.jpg"/><figcaption>The same scene with the plaid texture shader, so the cloth stands out from the plane.</figcaption></td>
+			</tr>
+		</table>
 
 		<h2>Part 4: Handling self-collisions</h2>
-		<p>Checking every pair of point masses is \(O(n^2)\), so I use spatial hashing. Space is divided into boxes of size \(w \times h \times t\), where \(w = 3\cdot\text{width}/\text{num_width_points}\), \(h = 3\cdot\text{height}/\text{num_height_points}\) and \(t = \max(w, h)\). A position hashes to its box by flooring each coordinate divided by the box size, offsetting the indices to be non-negative, and packing them into one number. I kept the packed value small enough to stay exact in a <code>float</code>, since the map is keyed by float.</p>
+		<p>Checking every pair of point masses is \(O(n^2)\), so I use spatial hashing. Space is divided into boxes of size \(w \times h \times t\), where \(w\) is 3 times the horizontal spacing between neighboring point masses (<code>3 * width / num_width_points</code>), \(h\) is 3 times the vertical spacing, and \(t = \max(w, h)\). A position hashes to its box by flooring each coordinate divided by the box size, offsetting the indices to be non-negative, and packing them into one number. I kept the packed value small enough to stay exact in a <code>float</code>, since the map is keyed by float.</p>
 		<p>Each simulation step I rebuild the map, which takes each box to the list of point masses inside it. Then for each point mass I look at the others in its box. If another point is closer than \(2 \times \text{thickness}\), I compute the correction that would push them exactly \(2 \times \text{thickness}\) apart. I average all such corrections, divide by <code>simulation_steps</code> so the repulsion is spread over several steps and doesn't jitter, and add the result to the point's position.</p>
 
 		<table>
@@ -198,7 +210,7 @@
 		<h3>Texture mapping</h3>
 		<table>
 			<tr>
-				<td><img src="assets/custom_texture.jpg" style="width:200px"/><figcaption>Custom blue-and-gold plaid texture (replacing <code>texture_1.png</code>)</figcaption></td>
+				<td class="swatch"><img src="assets/custom_texture.jpg"/><figcaption>Custom blue-and-gold plaid texture (replacing <code>texture_1.png</code>)</figcaption></td>
 				<td><img src="assets/p5_texture.jpg"/><figcaption>Plaid texture on the cloth draped over the sphere</figcaption></td>
 			</tr>
 		</table>
@@ -211,11 +223,11 @@
 		<p><b>Displacement mapping</b> uses the same fragment shader. In addition, the vertex shader moves each vertex along its normal by \(h(\text{uv})\,k_h\), so the geometry itself changes.</p>
 		<table>
 			<tr>
-				<td><img src="assets/brick_bump.jpg" style="width:200px"/><figcaption>Height map (brick)</figcaption></td>
+				<td class="swatch"><img src="assets/brick_bump.jpg"/><figcaption>Height map (brick)</figcaption></td>
 				<td><img src="assets/p5_bump_cloth.jpg"/><figcaption>Bump mapping on the cloth draped over the sphere</figcaption></td>
 			</tr>
 			<tr>
-				<td><img src="assets/p5_bump.jpg"/><figcaption>Bump mapping on the sphere and cloth (before the cloth falls)</figcaption></td>
+				<td><img src="assets/p5_bump.jpg"/><figcaption>Bump mapping on the sphere and the underside of the cloth (before the cloth falls)</figcaption></td>
 				<td><img src="assets/p5_disp.jpg"/><figcaption>Displacement mapping on the sphere and cloth, same texture</figcaption></td>
 			</tr>
 		</table>
@@ -229,7 +241,7 @@
 				<td><img src="assets/p5_disp_128.jpg"/><figcaption>Displacement, sphere -o 128 -a 128</figcaption></td>
 			</tr>
 		</table>
-		<p><b>Comparison.</b> Bump mapping looks nearly identical at 16 and 128. Because only the normals change, the lighting gives the impression of bricks while the outline stays a smooth circle, which is the giveaway that the surface is actually flat. Displacement mapping really moves the vertices, so the silhouette becomes bumpy and the mortar lines are real grooves. At coarse resolution (16&times;16), though, there are too few vertices to follow the height map. The displacement comes out polygonal and lumpy, and the visible brick pattern still comes mostly from the per-fragment normals. At 128&times;128 the vertices are dense enough for the displaced geometry to follow the texture. Displacement needs a fine mesh, while bump mapping is cheap and works at any resolution.</p>
+		<p><b>Comparison.</b> Inside the silhouette, bump and displacement mapping look almost the same at both resolutions. The bricks you see come from the per-fragment normals, which both shaders compute the same way. The difference is at the edges. Bump mapping never moves geometry, so the outline is just the underlying mesh: faceted and polygonal at 16&times;16, and a perfectly smooth circle at 128&times;128 even though the shading says the surface is rough. That smooth outline is the giveaway that the bumps are fake. Displacement mapping actually moves vertices along their normals. At 16&times;16 there are far too few vertices to sample the brick pattern, so the displacement adds nothing visible, and the sphere looks just as faceted as the bump-mapped one. At 128&times;128 the vertices are dense enough to follow the height map, and the silhouette becomes slightly irregular where the mortar lines and brick faces push the surface in and out. Displacement only pays off on a fine mesh, while bump mapping is cheap and gives convincing detail at any resolution, except at the silhouette.</p>
 
 		<h3>Environment-mapped reflections</h3>
 		<p>The mirror shader computes the outgoing direction \(\mathbf{w}_o\) from the surface to the camera and reflects it about the normal to get \(\mathbf{w}_i = \text{reflect}(-\mathbf{w}_o, \mathbf{n})\). It then samples the cubemap in that direction, so the surface looks like polished metal reflecting the surrounding environment.</p>
