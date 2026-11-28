@@ -120,7 +120,7 @@
 				<td><img src="assets/p2_ks50000.jpg"/><figcaption>ks = 50000 N/m</figcaption></td>
 			</tr>
 		</table>
-		<p>With a <b>low</b> \(k_s\) the springs are weak relative to gravity. The cloth stretches much farther as it falls, sags lower between the pins, and bounces longer before settling. At rest it hangs longer, with a deep, heavy fold under the top edge and slightly flared bottom corners. With a <b>high</b> \(k_s\) the cloth barely stretches. It swings down as a fairly rigid sheet, settles faster, and rests with only a shallow curve along the top edge and much finer wrinkles.</p>
+		<p>With a <b>low</b> \(k_s\) the springs are weak relative to gravity. The cloth stretches much farther as it falls, sags lower between the pins, and bounces longer before settling. At rest it hangs lower, with a deep, heavy fold under the top edge and slightly flared bottom corners. With a <b>high</b> \(k_s\) the cloth barely stretches. It swings down as a fairly rigid sheet, settles faster, and rests with only a shallow curve along the top edge and much finer wrinkles.</p>
 
 		<h3>Density</h3>
 		<table>
@@ -187,10 +187,10 @@
 				<td><img src="assets/p4_ks50000.jpg"/><figcaption>ks = 50000 N/m</figcaption></td>
 			</tr>
 		</table>
-		<p>These are all taken at the same time after release. A <b>low density</b> or <b>high \(k_s\)</b> makes the cloth stiff relative to its weight. It folds into a few large, smooth layers and lies down almost like a sheet of paper. A <b>high density</b> or <b>low \(k_s\)</b> makes gravity dominate. The cloth bunches up and crumples into many small, tight wrinkles as it piles onto itself, and it takes longer to settle. Again, both parameters really change the ratio of weight to stiffness.</p>
+		<p>These are all taken at the same time after release. A <b>low density</b> or <b>high \(k_s\)</b> makes the cloth stiff relative to its weight. It folds into a few large, smooth layers and lies down almost like a sheet of paper. A <b>high density</b> or <b>low \(k_s\)</b> makes gravity dominate. The cloth bunches up and crumples into many small, tight wrinkles as it piles onto itself, and it takes longer to settle. As in Part 2, both parameters change the ratio of weight to stiffness.</p>
 
 		<h2>Part 5: Shaders</h2>
-		<p>A shader program is a small program that runs on the GPU. The <b>vertex shader</b> runs once per vertex. It transforms the vertex into world space and clip space (setting <code>gl_Position</code>) and passes per-vertex data such as position, normal, tangent and UV down the pipeline. The rasterizer interpolates these values across each triangle. The <b>fragment shader</b> then runs once per pixel-sized fragment and uses the interpolated values, plus uniforms such as light and camera positions and textures, to compute the final color. Together they let us light and texture the cloth in real time.</p>
+		<p>A shader program is a small program that runs on the GPU. The <b>vertex shader</b> runs once per vertex. It transforms the vertex into world space and clip space (setting <code>gl_Position</code>) and passes per-vertex data such as position, normal, tangent and UV down the pipeline. The rasterizer interpolates these values across each triangle. The <b>fragment shader</b> then runs once per pixel-sized fragment and uses the interpolated values, plus uniforms such as light and camera positions and textures, to compute the final color. Together they compute the color of every pixel of the cloth and sphere on each frame.</p>
 
 		<h3>Blinn-Phong</h3>
 		<p>The Blinn-Phong model adds three terms:
@@ -256,7 +256,7 @@
 		<p>Not attempted.</p>
 
 		<h2>LLM Acknowledgment</h2>
-		<p>TODO: acknowledge any LLM assistance here before submitting.</p>
+		<p>I was having some trouble with mirroring stuff and how to get the meshes to interact correctly with a mirror effect. I used claude for formatting as well so any latex or equations are all made with claude.</p>
 		</div>
 	</body>
 </html>
